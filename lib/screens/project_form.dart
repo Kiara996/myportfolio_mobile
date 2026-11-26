@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/models/project.dart';
-import 'package:myportofolio_mobile/screens/experience_form.dart'
-    show formatDate;
 import 'package:myportofolio_mobile/services/api_client.dart';
-import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/utils/date_format.dart';
 import 'package:myportofolio_mobile/utils/form_validators.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
@@ -129,36 +127,17 @@ class _ProjectFormPageState extends State<ProjectFormPage> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final auth = context.read<AuthState>();
     final api = context.read<ApiClient>();
-    final messenger = ScaffoldMessenger.of(context);
-
-    if (!await ensureLoggedIn(context)) return;
-    if (!mounted) return;
 
     setState(() => _isSubmitting = true);
-    try {
-      final created = await api.createProject(
-        _buildProject(),
-        token: auth.token!,
-      );
-      if (!mounted) return;
-      _showCreated(created);
-    } on ApiException catch (e) {
-      if (e.statusCode == 401) {
-        // Token sudah tidak berlaku, jadi sesi diakhiri dan login diminta lagi.
-        await auth.logout();
-        messenger.showSnackBar(SnackBar(content: Text(e.userMessage)));
-        if (!mounted) return;
-        await ensureLoggedIn(context);
-      } else {
-        messenger.showSnackBar(SnackBar(content: Text(e.userMessage)));
-      }
-    } on Exception catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(describeError(e))));
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
+    final created = await callWithAuth(
+      context,
+      (token) => api.createProject(_buildProject(), token: token),
+    );
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (created != null) _showCreated(created);
   }
 
   void _showCreated(Project project) {
