@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/models/project.dart';
+import 'package:myportofolio_mobile/widgets/detail_row.dart';
 
 /// Detail satu proyek. Gambar hanya ditampilkan kalau URL-nya terisi.
 class ProjectDetailScreen extends StatelessWidget {
@@ -49,46 +50,19 @@ class ProjectDetailScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(project.story),
                   const SizedBox(height: 16),
-                  _DetailRow('Kamera', project.cameraGear),
-                  _DetailRow('Pengaturan', project.captureSettings),
-                  _DetailRow('Editing', project.editingLabel),
+                  DetailRow('Kamera', project.cameraGear),
+                  DetailRow('Pengaturan', project.captureSettings),
+                  DetailRow('Editing', project.editingLabel),
                   if ((project.locationTaken ?? '').isNotEmpty)
-                    _DetailRow('Lokasi', project.locationTaken!),
+                    DetailRow('Lokasi', project.locationTaken!),
                   if ((project.takenAt ?? '').isNotEmpty)
-                    _DetailRow('Tanggal', project.takenAt!),
-                  _DetailRow('Bintang', '${project.starCount}'),
+                    DetailRow('Tanggal', project.takenAt!),
+                  DetailRow('Bintang', '${project.starCount}'),
                 ],
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
       ),
     );
   }
