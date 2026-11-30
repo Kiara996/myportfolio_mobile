@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
 import 'package:myportofolio_mobile/models/project.dart';
 
 /// Dilempar saat server membalas dengan status di luar 2xx.
@@ -49,35 +50,31 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  Future<List<Project>> getProjects() async {
-    final response = await _client.get(
-      _uri('/api/v1/projects/'),
-      headers: const {'Accept': 'application/json'},
-    );
-    _ensureSuccess(response);
+  Future<List<Project>> getProjects() =>
+      _getList('/api/v1/projects/', Project.fromJson);
 
-    final decoded = _decode(response) as List<dynamic>;
-    return decoded
-        .map((item) => Project.fromJson(item as Map<String, dynamic>))
-        .toList();
-  }
+  Future<Project> createProject(Project project, {required String token}) =>
+      _post('/api/v1/projects/', project.toJson(), token, Project.fromJson);
 
-  Future<Project> createProject(
-    Project project, {
+  Future<List<Experience>> getExperiences() =>
+      _getList('/api/v1/experiences/', Experience.fromJson);
+
+  Future<Experience> createExperience(
+    Experience experience, {
     required String token,
-  }) async {
-    final response = await _client.post(
-      _uri('/api/v1/projects/'),
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json; charset=UTF-8',
-        'Authorization': 'Token $token',
-      },
-      body: jsonEncode(project.toJson()),
+  }) => _post(
+    '/api/v1/experiences/',
+    experience.toJson(),
+    token,
+    Experience.fromJson,
+  );
+
+  Future<void> deleteExperience(String id, {required String token}) async {
+    final response = await _client.delete(
+      _uri('/api/v1/experiences/$id/'),
+      headers: {'Authorization': 'Token $token'},
     );
     _ensureSuccess(response);
-
-    return Project.fromJson(_decode(response) as Map<String, dynamic>);
   }
 
   Future<String> obtainToken(String username, String password) async {
@@ -101,6 +98,42 @@ class ApiClient {
       headers: {'Authorization': 'Token $token'},
     );
     _ensureSuccess(response);
+  }
+
+  Future<List<T>> _getList<T>(
+    String path,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
+    final response = await _client.get(
+      _uri(path),
+      headers: const {'Accept': 'application/json'},
+    );
+    _ensureSuccess(response);
+
+    final decoded = _decode(response) as List<dynamic>;
+    return decoded
+        .map((item) => fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<T> _post<T>(
+    String path,
+    Map<String, dynamic> body,
+    String token,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
+    final response = await _client.post(
+      _uri(path),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(body),
+    );
+    _ensureSuccess(response);
+
+    return fromJson(_decode(response) as Map<String, dynamic>);
   }
 
   // DRF tidak mengirim charset, sedangkan response.body membaca latin1

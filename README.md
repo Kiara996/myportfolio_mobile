@@ -4,17 +4,20 @@ Kelas: PBP F
 
 # myportofolio_mobile
 
+[![CI](https://github.com/Kiara996/myportfolio_mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/Kiara996/myportfolio_mobile/actions/workflows/main.yaml)
+
 Aplikasi mobile portofolio pribadi berbasis Flutter, pendamping website [myportofolio](https://kevin-fauzan-myportofolio.pws.cs.ui.ac.id) untuk tugas PBP Semester 3, Fakultas Ilmu Komputer UI.
 
 ## Fitur
 
 - **Identitas** - tiga kartu informasi (NPM, Name, Class) di bagian atas halaman.
-- **Menu portofolio** - tombol berwarna untuk Lihat Proyek, Tambah Proyek, Lihat Pengalaman, Lihat Skills, Lihat Fotografi, dan Logout.
-- **Daftar dan detail proyek** - data diambil dari API Django lewat `FutureBuilder`, bisa ditarik untuk refresh, dan bisa dibuka tanpa login. Gambar di halaman detail hanya muncul kalau URL-nya terisi.
+- **Menu portofolio** - tombol berwarna untuk Lihat Proyek, Tambah Proyek, Lihat Pengalaman, Tambah Pengalaman, Lihat Skills, Lihat Fotografi, dan Logout.
+- **Daftar dan detail proyek dan pengalaman** - data diambil dari API Django lewat `FutureBuilder`, bisa ditarik untuk refresh, dan bisa dibuka tanpa login. Gambar di halaman detail hanya muncul kalau URL-nya terisi.
 - **Login berbasis token** - login memakai endpoint `/api/v1/auth/token/`, token disimpan di memori lewat `AuthState`, dan logout mencabut token di server.
-- **Route guard** - Tambah Proyek (kartu dan drawer) mengarahkan ke layar login kalau belum masuk. Drawer menampilkan Login atau Logout sesuai status.
+- **Route guard** - Tambah Proyek dan Tambah Pengalaman (kartu dan drawer) mengarahkan ke layar login kalau belum masuk. Drawer menampilkan Login atau Logout sesuai status.
 - **Form Tambah Proyek** - field mengikuti `ProjectSerializer` di Django, dikirim ke API dengan header `Authorization: Token ...`. Kalau token ditolak (401) sesi diakhiri dan login diminta lagi.
-- **Form Tambah Pengalaman** - validasi per field, date picker, dan dialog ringkasan. Belum terhubung ke API.
+- **Form Tambah Pengalaman** - validasi per field, date picker tanggal selesai, dan POST ke API dengan token yang sama. Tanggal mulai diisi otomatis oleh server. Setelah berhasil bisa langsung membuka daftar.
+- **Hapus pengalaman** - tombol hapus di halaman detail muncul setelah login dan meminta konfirmasi. Hanya superuser yang berhasil, akun lain menerima 403.
 - **Tema dari Django** - palet warna diambil dari `style.css` di proyek website.
 - **Responsif** - grid 3 kolom di layar sempit dan 6 kolom di layar lebar, tanpa overflow di landscape.
 
@@ -31,7 +34,7 @@ Prasyarat: [Flutter SDK](https://docs.flutter.dev/get-started/install), emulator
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # membuat project.g.dart
+dart run build_runner build --delete-conflicting-outputs   # membuat *.g.dart (project dan experience)
 flutter analyze          # harus "No issues found!"
 flutter test
 ```
@@ -48,7 +51,7 @@ flutter run --dart-define=API_BASE_URL=https://<domain-django>   # backend yang 
 
 Untuk perangkat fisik, jalankan `adb reverse tcp:8000 tcp:8000` lebih dulu, lalu pakai `--dart-define=API_BASE_URL=http://localhost:8000`.
 
-Hanya superuser Django yang bisa menambah proyek. Akun lain tetap bisa login, tetapi POST-nya dibalas 403.
+Hanya superuser Django yang bisa menambah proyek atau pengalaman. Akun lain tetap bisa login, tetapi POST-nya dibalas 403.
 
 ## CI/CD
 
@@ -62,7 +65,8 @@ myportofolio_mobile/
 │   ├── main.dart            # entry point, MultiProvider, tema
 │   ├── config.dart          # apiBaseUrl dari --dart-define
 │   ├── models/
-│   │   └── project.dart     # Project (@JsonSerializable)
+│   │   ├── project.dart     # Project (@JsonSerializable)
+│   │   └── experience.dart  # Experience (@JsonSerializable)
 │   ├── services/
 │   │   ├── api_client.dart  # ApiClient dan ApiException
 │   │   └── auth_state.dart  # AuthState (token sesi)
@@ -72,13 +76,18 @@ myportofolio_mobile/
 │   │   ├── project_list_screen.dart   # daftar proyek dari API
 │   │   ├── project_detail_screen.dart # detail satu proyek
 │   │   ├── project_form.dart          # form tambah proyek (POST ke API)
-│   │   └── experience_form.dart       # form tambah pengalaman
+│   │   ├── experience_list_screen.dart   # daftar pengalaman dari API
+│   │   ├── experience_detail_screen.dart # detail dan hapus pengalaman
+│   │   └── experience_form.dart       # form tambah pengalaman (POST ke API)
 │   ├── theme/
 │   │   └── app_theme.dart   # palet warna dan ThemeData
 │   ├── utils/
+│   │   ├── date_format.dart      # formatDate dd/MM/yyyy
 │   │   └── form_validators.dart  # validator form yang dipakai bareng
 │   └── widgets/
-│       ├── auth_guard.dart    # ensureLoggedIn
+│       ├── api_list_view.dart # daftar dari API (loading, error, kosong, refresh)
+│       ├── auth_guard.dart    # ensureLoggedIn dan callWithAuth
+│       ├── detail_row.dart    # baris label dan nilai di halaman detail
 │       ├── left_drawer.dart   # drawer navigasi
 │       └── project_card.dart  # ItemHomepage, ItemCard
 ├── test/
@@ -96,3 +105,4 @@ Pertanyaan reflektif, catatan pengerjaan, dan AI disclosure setiap tugas disimpa
 
 - [Tugas 7 - Basic Flutter](docs/tugas/tugas7.md)
 - [Tugas 8 - Navigation, Layouts, Forms, and Input Elements](docs/tugas/tugas8.md)
+- [Tugas 9 - Backend Integration, Authentication, and CI/CD](docs/tugas/tugas9.md)

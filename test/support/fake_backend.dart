@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myportofolio_mobile/main.dart';
+import 'package:myportofolio_mobile/models/experience.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:provider/provider.dart';
@@ -35,21 +36,51 @@ Map<String, dynamic> projectJson({
   'starred_by_names': '',
 };
 
+/// Peta contoh satu pengalaman seperti balasan ExperienceSerializer di Django.
+Map<String, dynamic> experienceJson({
+  String id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  String title = 'Magang Backend',
+  String? thumbnail,
+  String? endedAt,
+  int starCount = 1,
+}) => {
+  'id': id,
+  'title': title,
+  'description': 'Membuat REST API untuk aplikasi internal.',
+  'category': 'internship',
+  'category_display': 'Internship',
+  'thumbnail': thumbnail,
+  'started_at': '2026-01-05T09:00:00+07:00',
+  'ended_at': endedAt,
+  'is_ongoing': endedAt == null,
+  'status_display': endedAt == null ? 'Sedang berlangsung' : 'Selesai',
+  'star_count': starCount,
+  'is_starred': false,
+  'starred_by_names': starCount > 0 ? 'owner' : '',
+};
+
 /// Server Django tiruan. Semua permintaan dicatat di [requests].
 class FakeBackend {
-  FakeBackend({List<Map<String, dynamic>>? projects})
-    : projects = projects ?? [projectJson()];
+  FakeBackend({
+    List<Map<String, dynamic>>? projects,
+    List<Map<String, dynamic>>? experiences,
+  }) : projects = projects ?? [projectJson()],
+       experiences = experiences ?? [experienceJson()];
 
   List<Map<String, dynamic>> projects;
+  List<Map<String, dynamic>> experiences;
   final List<http.Request> requests = [];
 
-  /// Kalau diisi, GET daftar proyek gagal dengan status ini.
+  /// Kalau diisi, GET daftar proyek dan pengalaman gagal dengan status ini.
   int? listStatus;
 
-  /// Kalau diisi, POST proyek dibalas dengan status ini.
+  /// Kalau diisi, POST proyek dan pengalaman dibalas dengan status ini.
   int? createStatus;
 
-  /// Kalau diisi, GET daftar proyek menunggu sampai gate ini selesai.
+  /// Kalau diisi, DELETE pengalaman dibalas dengan status ini.
+  int? deleteStatus;
+
+  /// Kalau diisi, GET daftar proyek dan pengalaman menunggu sampai gate ini selesai.
   Completer<void>? gate;
 
   /// Token yang dianggap sah oleh server.
@@ -103,6 +134,44 @@ class FakeBackend {
         ...projectJson(title: body['title'] as String),
         ...body,
       }, 201);
+    }
+
+    if (path == '/api/v1/experiences/' && request.method == 'GET') {
+      await gate?.future;
+      if (listStatus != null) return http.Response('error', listStatus!);
+      return _json(experiences);
+    }
+
+    if (path == '/api/v1/experiences/' && request.method == 'POST') {
+      if (request.headers['Authorization'] != 'Token $acceptedToken') {
+        return http.Response('', 401);
+      }
+      if (createStatus != null) return http.Response('', createStatus!);
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final created = {
+        ...experienceJson(
+          title: body['title'] as String,
+          endedAt: body['ended_at'] as String?,
+          starCount: 0,
+        ),
+        ...body,
+        'category_display': experienceCategories[body['category']],
+      };
+      experiences = [created, ...experiences];
+      return _json(created, 201);
+    }
+
+    final detail = RegExp(r'^/api/v1/experiences/([^/]+)/$').firstMatch(path);
+    if (detail != null && request.method == 'DELETE') {
+      if (request.headers['Authorization'] != 'Token $acceptedToken') {
+        return http.Response('', 401);
+      }
+      if (deleteStatus != null) return http.Response('', deleteStatus!);
+      experiences = [
+        for (final item in experiences)
+          if (item['id'] != detail.group(1)) item,
+      ];
+      return http.Response('', 204);
     }
 
     return http.Response('not found', 404);
